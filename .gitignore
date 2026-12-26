@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+build/
+
+# environment
+.env
+.env.local
+.env.*.local
+
+# typescript
+*.tsbuildinfo
+
+# uploads
+public/uploads/*
+!public/uploads/.gitkeep
+
+# misc
+.DS_Store
+coverage/
+playwright-report/
+test-results/
