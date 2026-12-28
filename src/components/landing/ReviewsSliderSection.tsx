@@ -4,20 +4,29 @@ import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, ArrowRight, Star } from "lucide-react";
-import { REVIEWS, SHOP_INFO } from "@/lib/mock-data";
+import { REVIEWS, SHOP_INFO, type ReviewItem } from "@/lib/mock-data";
 import { Reveal } from "@/components/ui/Reveal";
 
-export function ReviewsSliderSection() {
+interface ReviewsSliderSectionProps {
+  reviews?: ReviewItem[];
+  averageRating?: number;
+}
+
+export function ReviewsSliderSection({
+  reviews = REVIEWS,
+  averageRating = SHOP_INFO.rating,
+}: ReviewsSliderSectionProps) {
   const [current, setCurrent] = useState(0);
-  const review = REVIEWS[current];
-  const progress = ((current + 1) / REVIEWS.length) * 100;
+  const safeIndex = reviews.length > 0 ? current % reviews.length : 0;
+  const review = reviews[safeIndex];
+  const progress = reviews.length > 0 ? ((safeIndex + 1) / reviews.length) * 100 : 0;
 
   const handlePrev = () => {
-    setCurrent((prev) => (prev === 0 ? REVIEWS.length - 1 : prev - 1));
+    setCurrent((prev) => (prev === 0 ? reviews.length - 1 : prev - 1));
   };
 
   const handleNext = () => {
-    setCurrent((prev) => (prev === REVIEWS.length - 1 ? 0 : prev + 1));
+    setCurrent((prev) => (prev === reviews.length - 1 ? 0 : prev + 1));
   };
 
   if (!review) return null;
@@ -42,7 +51,7 @@ export function ReviewsSliderSection() {
               ))}
             </div>
             <span className="font-mono-tech text-sm text-[#F4F1EA]">
-              {SHOP_INFO.rating.toFixed(2)} / 5.0
+              {averageRating.toFixed(2)} / 5.0
             </span>
           </div>
         </Reveal>
@@ -94,7 +103,8 @@ export function ReviewsSliderSection() {
           <div className="hairline-t mt-10 flex flex-col justify-between gap-6 pt-8 sm:flex-row sm:items-center">
             <div className="flex flex-1 items-center gap-4">
               <span className="font-mono-tech text-xs text-[#C8A26A]">
-                0{current + 1} / 0{REVIEWS.length}
+                {String(safeIndex + 1).padStart(2, "0")} /{" "}
+                {String(reviews.length).padStart(2, "0")}
               </span>
               <div className="relative h-px max-w-xs flex-1 bg-white/[0.12]">
                 <motion.div

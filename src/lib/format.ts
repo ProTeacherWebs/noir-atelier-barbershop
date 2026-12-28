@@ -43,3 +43,30 @@ export function getTashkentClock(): TashkentClockState {
     statusLabel: isOpen ? "Открыто до 22:00" : "Откроемся в 10:00",
   };
 }
+
+export function normalizePhone(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length === 9) {
+    return `+998${digits}`;
+  }
+  if (digits.startsWith("998") && digits.length === 12) {
+    return `+${digits}`;
+  }
+  if (raw.trim().startsWith("+") && digits.length > 0) {
+    return `+${digits}`;
+  }
+  return digits.length > 0 ? `+${digits}` : raw.trim();
+}
+
+export function formatReviewDateRu(date: Date | string): string {
+  const d = typeof date === "string" ? new Date(date) : date;
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("ru-RU", {
+    timeZone: "Asia/Tashkent",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  })
+    .format(d)
+    .replace(/\s*г\.$/, "");
+}

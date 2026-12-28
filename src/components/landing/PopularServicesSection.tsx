@@ -4,12 +4,18 @@ import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Check, Clock } from "lucide-react";
-import { SERVICES } from "@/lib/mock-data";
+import { SERVICES, type ServiceItem } from "@/lib/mock-data";
 import { formatDuration, formatUzs } from "@/lib/format";
 import { Reveal } from "@/components/ui/Reveal";
 
-export function PopularServicesSection() {
-  const popular = SERVICES.filter((service) => service.isPopular);
+interface PopularServicesSectionProps {
+  services?: ServiceItem[];
+}
+
+export function PopularServicesSection({
+  services = SERVICES,
+}: PopularServicesSectionProps) {
+  const popular = services.filter((service) => service.isPopular);
   const [activeId, setActiveId] = useState(popular[0]?.id ?? "");
   const activeService =
     popular.find((service) => service.id === activeId) ?? popular[0];
@@ -33,7 +39,7 @@ export function PopularServicesSection() {
             href="/services"
             className="group inline-flex items-center gap-2 border-b border-white/20 pb-1.5 text-xs uppercase tracking-[0.18em] text-[#F4F1EA] transition-colors hover:border-[#C8A26A] hover:text-[#C8A26A]"
           >
-            Все {SERVICES.length} услуг
+            Все {services.length} услуг
             <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </Link>
         </Reveal>

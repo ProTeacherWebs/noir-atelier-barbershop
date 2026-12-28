@@ -26,6 +26,11 @@ export interface BarberPortfolioItem {
   sortOrder: number;
 }
 
+export interface BarberServiceOverride {
+  priceUzs?: number;
+  durationMin?: number;
+}
+
 export interface BarberItem {
   id: string;
   slug: string;
@@ -41,9 +46,11 @@ export interface BarberItem {
   nextSlotLabel: string;
   nextSlotDate: string;
   nextSlotTime: string;
+  weeklyDayOff: number;
   sortOrder: number;
   isActive: boolean;
   serviceIds: string[];
+  serviceOverrides?: Record<string, BarberServiceOverride>;
   portfolio: BarberPortfolioItem[];
 }
 
@@ -363,6 +370,7 @@ export const BARBERS: BarberItem[] = [
     nextSlotLabel: "Сегодня, 16:30",
     nextSlotDate: "2026-12-26",
     nextSlotTime: "16:30",
+    weeklyDayOff: 1,
     sortOrder: 1,
     isActive: true,
     serviceIds: [
@@ -373,18 +381,34 @@ export const BARBERS: BarberItem[] = [
       "srv-royal-shave",
       "srv-express-combo",
     ],
+    serviceOverrides: {
+      "srv-signature-cut": { priceUzs: 250000 },
+      "srv-executive-combo": { priceUzs: 390000 },
+    },
     portfolio: [
       {
         id: "pf-t1",
         imageUrl: "/images/hero-atelier.jpg",
-        caption: "Авторская геометрия в основном зале",
+        caption: "Авторская геометрия в основном зале NOIR ATELIER",
         sortOrder: 1,
       },
       {
         id: "pf-t2",
         imageUrl: "/images/craft-tools.jpg",
-        caption: "Японская сталь и подготовка инструмента",
+        caption: "Японская сталь и индивидуальная подготовка инструмента",
         sortOrder: 2,
+      },
+      {
+        id: "pf-t3",
+        imageUrl: "/images/atmosphere-lounge.jpg",
+        caption: "Приватная атмосфера для неспешной консультации",
+        sortOrder: 3,
+      },
+      {
+        id: "pf-t4",
+        imageUrl: "/images/barber-timur.jpg",
+        caption: "Тимур Каримов — контроль линии и силуэта",
+        sortOrder: 4,
       },
     ],
   },
@@ -404,6 +428,7 @@ export const BARBERS: BarberItem[] = [
     nextSlotLabel: "Сегодня, 17:00",
     nextSlotDate: "2026-12-26",
     nextSlotTime: "17:00",
+    weeklyDayOff: 2,
     sortOrder: 2,
     isActive: true,
     serviceIds: [
@@ -418,8 +443,20 @@ export const BARBERS: BarberItem[] = [
       {
         id: "pf-r1",
         imageUrl: "/images/craft-tools.jpg",
-        caption: "Точность деталей и чистый контур",
+        caption: "Точность деталей и чистый контур fade",
         sortOrder: 1,
+      },
+      {
+        id: "pf-r2",
+        imageUrl: "/images/barber-ruslan.jpg",
+        caption: "Руслан Алимов — работа над симметрией переходов",
+        sortOrder: 2,
+      },
+      {
+        id: "pf-r3",
+        imageUrl: "/images/hero-atelier.jpg",
+        caption: "Свет и зеркала для контроля идеального градиента",
+        sortOrder: 3,
       },
     ],
   },
@@ -439,6 +476,7 @@ export const BARBERS: BarberItem[] = [
     nextSlotLabel: "Сегодня, 18:30",
     nextSlotDate: "2026-12-26",
     nextSlotTime: "18:30",
+    weeklyDayOff: 3,
     sortOrder: 3,
     isActive: true,
     serviceIds: [
@@ -453,8 +491,20 @@ export const BARBERS: BarberItem[] = [
       {
         id: "pf-a1",
         imageUrl: "/images/atmosphere-lounge.jpg",
-        caption: "Спокойный ритм и персональный сервис",
+        caption: "Спокойный ритм и персональный сервис в ателье",
         sortOrder: 1,
+      },
+      {
+        id: "pf-a2",
+        imageUrl: "/images/barber-aziz.jpg",
+        caption: "Азиз Рахимов — современные текстурные формы",
+        sortOrder: 2,
+      },
+      {
+        id: "pf-a3",
+        imageUrl: "/images/craft-tools.jpg",
+        caption: "Лёгкий стайлинг и забота о структуре волос",
+        sortOrder: 3,
       },
     ],
   },
@@ -474,6 +524,7 @@ export const BARBERS: BarberItem[] = [
     nextSlotLabel: "Завтра, 11:00",
     nextSlotDate: "2026-12-27",
     nextSlotTime: "11:00",
+    weeklyDayOff: 0,
     sortOrder: 4,
     isActive: true,
     serviceIds: [
@@ -488,8 +539,20 @@ export const BARBERS: BarberItem[] = [
       {
         id: "pf-d1",
         imageUrl: "/images/hero-atelier.jpg",
-        caption: "Классический ритуал бритья и ухода",
+        caption: "Классический ритуал влажного бритья и ухода",
         sortOrder: 1,
+      },
+      {
+        id: "pf-d2",
+        imageUrl: "/images/barber-dmitry.jpg",
+        caption: "Дмитрий Волков — экспертиза классических форм",
+        sortOrder: 2,
+      },
+      {
+        id: "pf-d3",
+        imageUrl: "/images/atmosphere-lounge.jpg",
+        caption: "Комфорт и тишина перед деловым днём",
+        sortOrder: 3,
       },
     ],
   },
@@ -564,3 +627,45 @@ export const LANDING_STATS = [
   { label: "Ведущих мастеров", value: "04" },
   { label: "Двойных записей", value: "00" },
 ];
+
+export interface BarberServiceTerms {
+  priceUzs: number;
+  durationMin: number;
+  isCustomPrice: boolean;
+}
+
+export function getBarberServiceTerms(
+  barber: BarberItem,
+  service: ServiceItem
+): BarberServiceTerms {
+  const override = barber.serviceOverrides?.[service.id];
+  const priceUzs = override?.priceUzs ?? service.priceUzs;
+  const durationMin = override?.durationMin ?? service.durationMin;
+  return {
+    priceUzs,
+    durationMin,
+    isCustomPrice: override?.priceUzs !== undefined && override.priceUzs !== service.priceUzs,
+  };
+}
+
+export function getBarberBySlugOrId(
+  value: string | null | undefined
+): BarberItem | undefined {
+  if (!value) return undefined;
+  return BARBERS.find(
+    (barber) => barber.isActive && (barber.slug === value || barber.id === value)
+  );
+}
+
+export function getServiceBySlugOrId(
+  value: string | null | undefined
+): ServiceItem | undefined {
+  if (!value) return undefined;
+  return SERVICES.find(
+    (service) => service.slug === value || service.id === value
+  );
+}
+
+export function getReviewsByBarberId(barberId: string): ReviewItem[] {
+  return REVIEWS.filter((review) => review.barberId === barberId);
+}

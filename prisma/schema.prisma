@@ -1,0 +1,315 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  ADMIN
+  BARBER
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum BookingSource {
+  WEB
+  TELEGRAM_MINI_APP
+  TELEGRAM_AI_BOT
+  ADMIN
+}
+
+enum ExceptionType {
+  DAY_OFF
+  VACATION
+  SICK_LEAVE
+  CUSTOM_HOURS
+  EXTRA_BREAK
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+  REFUNDED
+}
+
+enum NotificationType {
+  BOOKING_CREATED
+  BOOKING_RESCHEDULED
+  BOOKING_CANCELLED
+  BARBER_NEW_BOOKING
+  BARBER_BOOKING_RESCHEDULED
+  BARBER_BOOKING_CANCELLED
+  REMINDER_24H
+  REMINDER_1H
+  REVIEW_REQUEST
+}
+
+enum NotificationStatus {
+  SENT
+  FAILED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(BARBER)
+  name         String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  barber Barber?
+}
+
+model Barber {
+  id              String   @id @default(cuid())
+  userId          String?  @unique
+  user            User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  slug            String   @unique
+  name            String
+  grade           String
+  experienceYears Int
+  bio             String   @db.Text
+  approach        String   @db.Text
+  specialties     String[]
+  avatarUrl       String
+  telegramChatId  String?
+  sortOrder       Int      @default(0)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+
+  portfolio      BarberPortfolioImage[]
+  barberServices BarberService[]
+  workingHours   WorkingHours[]
+  exceptions     ScheduleException[]
+  bookings       Booking[]
+  reviews        Review[]
+  clientNotes    ClientBarberNote[]
+
+  @@index([telegramChatId])
+  @@index([isActive, sortOrder])
+}
+
+model BarberPortfolioImage {
+  id        String   @id @default(cuid())
+  barberId  String
+  barber    Barber   @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  imageUrl  String
+  caption   String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([barberId, sortOrder])
+}
+
+model ServiceCategory {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  sortOrder Int       @default(0)
+  services  Service[]
+
+  @@index([sortOrder])
+}
+
+model Service {
+  id          String          @id @default(cuid())
+  categoryId  String
+  category    ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  name        String
+  slug        String          @unique
+  description String          @db.Text
+  includes    String[]        @default([])
+  durationMin Int
+  priceUzs    Int
+  isPopular   Boolean         @default(false)
+  isActive    Boolean         @default(true)
+  sortOrder   Int             @default(0)
+
+  barberServices BarberService[]
+  bookings       Booking[]
+
+  @@index([categoryId, sortOrder])
+  @@index([isActive, isPopular])
+}
+
+model BarberService {
+  barberId          String
+  barber            Barber  @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  serviceId         String
+  service           Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  customPriceUzs    Int?
+  customDurationMin Int?
+
+  @@id([barberId, serviceId])
+  @@index([serviceId])
+}
+
+model WorkingHours {
+  id         String  @id @default(cuid())
+  barberId   String
+  barber     Barber  @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  dayOfWeek  Int
+  isWorking  Boolean @default(true)
+  startTime  String
+  endTime    String
+  breakStart String?
+  breakEnd   String?
+
+  @@unique([barberId, dayOfWeek])
+}
+
+model ScheduleException {
+  id            String        @id @default(cuid())
+  barberId      String
+  barber        Barber        @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  dateFrom      DateTime      @db.Date
+  dateTo        DateTime      @db.Date
+  type          ExceptionType
+  startTime     String?
+  endTime       String?
+  reason        String?
+  createdByRole Role          @default(ADMIN)
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@index([barberId, dateFrom, dateTo])
+}
+
+model Client {
+  id               String   @id @default(cuid())
+  name             String
+  phone            String?  @unique
+  telegramId       String?  @unique
+  telegramChatId   String?  @unique
+  telegramUsername String?
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  bookings Booking[]
+  reviews  Review[]
+  notes    ClientBarberNote[]
+}
+
+model ClientBarberNote {
+  id        String   @id @default(cuid())
+  clientId  String
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  barberId  String
+  barber    Barber   @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  note      String   @db.Text
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([clientId, barberId])
+  @@index([barberId])
+}
+
+model Booking {
+  id                  String        @id @default(cuid())
+  publicToken         String        @unique
+  barberId            String
+  barber              Barber        @relation(fields: [barberId], references: [id], onDelete: Restrict)
+  serviceId           String
+  service             Service       @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  clientId            String
+  client              Client        @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  startsAt            DateTime      @db.Timestamptz(3)
+  endsAt              DateTime      @db.Timestamptz(3)
+  status              BookingStatus @default(CONFIRMED)
+  source              BookingSource @default(WEB)
+  priceUzs            Int
+  durationMin         Int
+  clientComment       String?       @db.Text
+  paymentRequired     Boolean       @default(false)
+  paymentExpiresAt    DateTime?     @db.Timestamptz(3)
+  confirmedByClientAt DateTime?     @db.Timestamptz(3)
+  cancelledAt         DateTime?     @db.Timestamptz(3)
+  cancelReason        String?
+  completedAt         DateTime?     @db.Timestamptz(3)
+  createdAt           DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime      @updatedAt @db.Timestamptz(3)
+
+  payments      Payment[]
+  review        Review?
+  notifications NotificationLog[]
+
+  @@index([barberId, startsAt])
+  @@index([clientId, startsAt])
+  @@index([serviceId])
+  @@index([status, startsAt])
+  @@index([status, paymentExpiresAt])
+}
+
+model Payment {
+  id                      String        @id @default(cuid())
+  bookingId               String
+  booking                 Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  provider                String        @default("PAYCOM")
+  status                  PaymentStatus @default(PENDING)
+  amountUzs               Int
+  amountTiyin             Int
+  invoicePayload          String        @unique
+  telegramPaymentChargeId String?
+  providerPaymentChargeId String?
+  paidAt                  DateTime?     @db.Timestamptz(3)
+  createdAt               DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@index([bookingId, status])
+}
+
+model Review {
+  id          String   @id @default(cuid())
+  bookingId   String?  @unique
+  booking     Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  barberId    String
+  barber      Barber   @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  clientId    String
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  rating      Int
+  comment     String?  @db.Text
+  adminReply  String?  @db.Text
+  isPublished Boolean  @default(true)
+  source      String   @default("WEB")
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([barberId, isPublished, createdAt])
+  @@index([clientId])
+}
+
+model NotificationLog {
+  id              String             @id @default(cuid())
+  bookingId       String
+  booking         Booking            @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  type            NotificationType
+  recipientChatId String
+  status          NotificationStatus @default(SENT)
+  errorMessage    String?            @db.Text
+  sentAt          DateTime           @default(now()) @db.Timestamptz(3)
+
+  @@unique([bookingId, type])
+}
+
+model BotSession {
+  id                     String   @id @default(cuid())
+  telegramChatId         String   @unique
+  state                  String   @default("IDLE")
+  pendingReviewBookingId String?
+  messagesJson           Json     @default("[]")
+  draftBookingJson       Json?
+  updatedAt              DateTime @updatedAt @db.Timestamptz(3)
+}

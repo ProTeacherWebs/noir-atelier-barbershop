@@ -3,10 +3,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Star } from "lucide-react";
-import { BARBERS } from "@/lib/mock-data";
+import { BARBERS, type BarberItem } from "@/lib/mock-data";
 import { Reveal } from "@/components/ui/Reveal";
 
-export function BarbersPreviewSection() {
+interface BarbersPreviewSectionProps {
+  barbers?: BarberItem[];
+}
+
+export function BarbersPreviewSection({
+  barbers = BARBERS,
+}: BarbersPreviewSectionProps) {
+  const preview = barbers.slice(0, 4);
   return (
     <section className="hairline-t relative bg-[#09090B] py-24 lg:py-32">
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
@@ -24,13 +31,13 @@ export function BarbersPreviewSection() {
             href="/barbers"
             className="group inline-flex items-center gap-2 border-b border-white/20 pb-1.5 text-xs uppercase tracking-[0.18em] text-[#F4F1EA] transition-colors hover:border-[#C8A26A] hover:text-[#C8A26A]"
           >
-            Все мастера
+            Все мастера ({barbers.length})
             <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </Link>
         </Reveal>
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {BARBERS.map((barber, index) => (
+          {preview.map((barber, index) => (
             <Reveal key={barber.id} delay={index * 0.08}>
               <article className="group flex h-full flex-col border border-white/[0.08] bg-[#111114] transition-colors duration-500 hover:border-[#C8A26A]/45">
                 <Link

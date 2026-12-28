@@ -7,15 +7,27 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { motion } from "motion/react";
 import { ArrowUpRight, Send } from "lucide-react";
-import { BARBERS, LANDING_STATS, SHOP_INFO } from "@/lib/mock-data";
+import {
+  BARBERS,
+  LANDING_STATS,
+  SHOP_INFO,
+  type BarberItem,
+} from "@/lib/mock-data";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 
 gsap.registerPlugin(ScrollTrigger);
 
-export function HeroSection() {
+interface HeroSectionProps {
+  featuredBarber?: BarberItem;
+  stats?: Array<{ label: string; value: string }>;
+}
+
+export function HeroSection({
+  featuredBarber = BARBERS[0],
+  stats = LANDING_STATS,
+}: HeroSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const imageWrapRef = useRef<HTMLDivElement>(null);
-  const featuredBarber = BARBERS[0];
 
   useEffect(() => {
     const prefersReduced = window.matchMedia(
@@ -196,7 +208,7 @@ export function HeroSection() {
       {/* Bottom Metrics Hairline Rail */}
       <div className="hairline-t bg-[#09090B]/90">
         <div className="mx-auto grid max-w-[1440px] grid-cols-2 divide-y divide-white/[0.08] px-5 sm:px-8 md:grid-cols-4 md:divide-x md:divide-y-0 lg:px-12">
-          {LANDING_STATS.map((stat, index) => (
+          {stats.map((stat, index) => (
             <div
               key={stat.label}
               className={`flex flex-col py-6 ${
